@@ -88,12 +88,17 @@ use crate::{
 mod bind;
 mod connection;
 pub(crate) mod hooks;
+mod network_monitor;
 pub mod presets;
 pub(crate) mod quic;
 
 #[cfg(not(wasm_browser))]
 pub use bind::{BindOpts, InvalidSocketAddr, ToSocketAddr};
 pub use hooks::{AfterHandshakeOutcome, BeforeConnectOutcome, EndpointHooks};
+pub use network_monitor::{
+    DefaultNetworkMonitor, LocalAddr, NetworkChange, NetworkMonitor, NetworkMonitorError,
+    NetworkState,
+};
 
 #[cfg(feature = "qlog")]
 pub use self::quic::{QlogConfig, QlogFactory, QlogFileFactory};
@@ -156,6 +161,7 @@ pub struct Builder {
     #[cfg(not(wasm_browser))]
     #[debug(skip)]
     configure_socket: Option<ConfigureSocket>,
+    network_monitor: Option<Arc<dyn NetworkMonitor>>,
 }
 
 impl From<RelayMode> for Option<TransportConfig> {
@@ -227,6 +233,7 @@ impl Builder {
             configured_addrs: Default::default(),
             #[cfg(not(wasm_browser))]
             configure_socket: None,
+            network_monitor: None,
         }
     }
 
@@ -296,6 +303,7 @@ impl Builder {
             configured_addrs: self.configured_addrs,
             #[cfg(not(wasm_browser))]
             configure_socket: self.configure_socket,
+            network_monitor: self.network_monitor,
         };
 
         let inner = socket::EndpointInner::bind(sock_opts)
@@ -735,6 +743,18 @@ impl Builder {
     /// adding addresses at runtime.
     pub fn external_addr(mut self, addr: SocketAddr) -> Self {
         self.configured_addrs.insert(addr);
+        self
+    }
+
+    /// Sets the source of the endpoint's knowledge about the local network.
+    ///
+    /// By default the endpoint watches the operating system for the local IP addresses
+    /// and changes to them, using a [`DefaultNetworkMonitor`]. Setting a monitor replaces
+    /// this, the endpoint will then only know about the network what the monitor reports.
+    ///
+    /// See [`NetworkMonitor`] for details and an example.
+    pub fn network_monitor(mut self, monitor: impl NetworkMonitor) -> Self {
+        self.network_monitor = Some(Arc::new(monitor));
         self
     }
 
