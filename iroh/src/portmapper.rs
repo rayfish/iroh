@@ -3,7 +3,7 @@
 //! Wraps the real [`portmapper`] crate when the `portmapper` feature is enabled,
 //! or provides a no-op stub otherwise.
 
-use std::net::SocketAddrV4;
+use std::{net::SocketAddrV4, time::Duration};
 
 use tokio::sync::watch;
 
@@ -22,7 +22,10 @@ pub enum PortmapperConfig {
     ///
     /// This is the default.
     #[non_exhaustive]
-    Enabled {},
+    Enabled {
+        /// Maximum duration of a UPnP gateway search, or `None` for the portmapper's default.
+        upnp_search_timeout: Option<Duration>,
+    },
     /// Disable portmapping.
     ///
     /// Skips the UPnP/PCP/NAT-PMP gateway probing. Use this to avoid the
@@ -34,14 +37,35 @@ pub enum PortmapperConfig {
 
 impl Default for PortmapperConfig {
     fn default() -> Self {
-        PortmapperConfig::Enabled {}
+        PortmapperConfig::Enabled {
+            upnp_search_timeout: None,
+        }
+    }
+}
+
+impl PortmapperConfig {
+    /// Enables portmapping with a custom limit on how long a UPnP gateway search can take.
+    ///
+    /// Some home routers need several seconds to answer.
+    pub fn with_upnp_search_timeout(timeout: Duration) -> Self {
+        Self::Enabled {
+            upnp_search_timeout: Some(timeout),
+        }
     }
 }
 
 pub(crate) fn create_client(config: &PortmapperConfig) -> Client {
     match config {
         #[cfg(all(not(wasm_browser), feature = "portmapper"))]
-        PortmapperConfig::Enabled {} => Client::Enabled(::portmapper::Client::default()),
+        PortmapperConfig::Enabled {
+            upnp_search_timeout,
+        } => {
+            let mut config = ::portmapper::Config::default();
+            if let Some(timeout) = upnp_search_timeout {
+                config.upnp_search_timeout = *timeout;
+            }
+            Client::Enabled(::portmapper::Client::new(config))
+        }
         _ => {
             let (tx, rx) = watch::channel(None);
             Client::Disabled { _tx: tx, rx }
