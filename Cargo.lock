@@ -3045,7 +3045,7 @@ dependencies = [
 [[package]]
 name = "netwatch"
 version = "0.20.3"
-source = "git+https://github.com/rayfish/net-tools?rev=1a2a598d4a02db6a4dc0d5f39cbf7e64faef46cf#1a2a598d4a02db6a4dc0d5f39cbf7e64faef46cf"
+source = "git+https://github.com/rayfish/net-tools?rev=2c2328504a6ddb5be22026bf5ea7fc61d8144693#2c2328504a6ddb5be22026bf5ea7fc61d8144693"
 dependencies = [
  "atomic-waker",
  "bytes",
@@ -3639,7 +3639,7 @@ dependencies = [
 [[package]]
 name = "portmapper"
 version = "0.20.3"
-source = "git+https://github.com/rayfish/net-tools?rev=1a2a598d4a02db6a4dc0d5f39cbf7e64faef46cf#1a2a598d4a02db6a4dc0d5f39cbf7e64faef46cf"
+source = "git+https://github.com/rayfish/net-tools?rev=2c2328504a6ddb5be22026bf5ea7fc61d8144693#2c2328504a6ddb5be22026bf5ea7fc61d8144693"
 dependencies = [
  "bytes",
  "derive_more",
